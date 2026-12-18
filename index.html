@@ -1,0 +1,609 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>우리집 체스</title>
+<meta name="description" content="아빠랑 딸이 각자 폰으로 두는 귀여운 체스. 딸기팀과 민초팀 말, 날짜별·승자별 누적 스코어.">
+<meta name="theme-color" content="#ffd9e4">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="우리집 체스">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&family=Gowun+Dodum&display=swap">
+<style>
+:root{color-scheme:light dark;
+  --bg:light-dark(#ffd9e4,#2a1630);--card:light-dark(#fff,#3a2142);--ink:light-dark(#3a1f33,#ffe9f1);--soft:light-dark(#8a6a7d,#c9a9bb);
+  --accent:#e83f74;--dad:#4f8fe0;--kid:#ff5c8a;--draw:#b8a9c9;
+  --light:#fbf3ff;--dark:#bba3e6;--line:light-dark(#f3c2d1,#55385d)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+[hidden]{display:none!important}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Gowun Dodum",system-ui,sans-serif;overflow-x:clip;
+  padding:env(safe-area-inset-top) env(safe-area-inset-right) calc(72px + env(safe-area-inset-bottom)) env(safe-area-inset-left);
+  -webkit-user-select:none;user-select:none}
+h1,h2,h3,.jua,button{font-family:"Jua","Gowun Dodum",system-ui,sans-serif;font-weight:400}
+h1{font-size:26px;margin:0;line-height:1.05}
+h2{font-size:22px;margin:0 0 10px}
+main{max-width:620px;margin:0 auto;padding:10px 12px}
+header{display:flex;align-items:center;gap:10px;padding:6px 2px 10px}
+header svg{width:40px;height:40px;flex:none}
+header .sub{font-size:13px;color:var(--soft)}
+#conn{margin-inline-start:auto;font-size:13px;padding:4px 10px;border-radius:99px;background:var(--card);color:var(--soft)}
+#conn.on{color:#1f9d6b}#conn.off{color:var(--accent)}
+.view{display:none}.view.on{display:block}
+
+/* player bars */
+.pbar{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:18px;background:var(--card);margin:8px 0;min-height:58px;transition:box-shadow .2s}
+.pbar.turn{box-shadow:0 0 0 3px var(--accent)}
+.ava{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;color:#fff;font:20px "Jua";flex:none}
+.pname{font:19px/1.1 "Jua"}
+.pteam{font-size:13px;color:var(--soft)}
+.caps{margin-inline-start:auto;display:flex;flex-wrap:wrap;justify-content:flex-end;max-width:55%}
+.caps svg{width:20px;height:20px;margin-left:-4px}
+.tag{font:14px "Jua";background:var(--accent);color:#fff;padding:3px 10px;border-radius:99px;animation:pulse 1.2s infinite alternate;flex:none}
+@keyframes pulse{to{transform:scale(1.08)}}
+
+/* board */
+#boardWrap{position:relative;margin:0 auto;width:min(100%, calc(100svh - 330px), 600px);min-width:260px}
+#board{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));grid-template-rows:repeat(8,minmax(0,1fr));aspect-ratio:1;border-radius:18px;overflow:hidden;border:6px solid #fff;box-shadow:0 8px 0 var(--line),0 12px 30px #0002;touch-action:manipulation}
+.sq{position:relative;overflow:hidden;background:var(--light);display:grid;place-items:center}
+.sq.d{background:var(--dark)}
+.sq.last{background:#ffe89a}.sq.d.last{background:#f4cf6e}
+.sq.sel{background:#ffd34d!important}
+.sq.chk{background:radial-gradient(circle,#ff6b6b 0,#ff6b6b88 40%,transparent 72%),var(--light)}
+.sq.d.chk{background:radial-gradient(circle,#ff6b6b 0,#ff6b6b88 40%,transparent 72%),var(--dark)}
+.sq svg{width:92%;height:92%;pointer-events:none;filter:drop-shadow(0 2px 0 #0002)}
+.sq .dot{position:absolute;width:30%;height:30%;border-radius:50%;background:#e83f7499;pointer-events:none}
+.sq .ring{position:absolute;inset:6%;border-radius:50%;border:4px solid #e83f74aa;pointer-events:none}
+.sq .co{position:absolute;font-size:10px;line-height:1;color:#7a5f99;opacity:.7;pointer-events:none}
+.sq .co.f{right:3px;bottom:2px}.sq .co.r{left:3px;top:2px}
+.pop svg{animation:hop .35s ease}
+@keyframes hop{30%{transform:translateY(-14%) scale(1.06)}60%{transform:translateY(0) scale(.96,1.04)}}
+
+.ask{display:none;align-items:center;gap:10px;flex-wrap:wrap;background:#fff3c4;color:#5a3d00;padding:10px 12px;border-radius:16px;margin:10px 0;font:17px "Jua"}
+.ask.on{display:flex}
+.ask .sp{flex:1 1 160px}
+.btns{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
+button{font-size:17px;min-height:46px;padding:0 16px;border-radius:16px;border:0;background:var(--card);color:var(--ink);box-shadow:0 4px 0 var(--line);cursor:pointer}
+button:active{transform:translateY(3px);box-shadow:0 1px 0 var(--line)}
+button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+button.pri{background:var(--accent);color:#fff;box-shadow:0 4px 0 #a92452}
+button:disabled{opacity:.45}
+.btns button{flex:1 1 0}
+.status{text-align:center;font:18px "Jua";min-height:28px;margin-top:10px}
+
+/* score */
+.card{background:var(--card);border-radius:22px;padding:16px;margin:0 0 14px}
+.tally{display:grid;grid-template-columns:1fr auto 1fr;align-items:end;text-align:center;gap:8px}
+.big{font:52px/1 "Jua"}
+.lab{font:17px "Jua";color:var(--soft)}
+.split{display:flex;height:16px;border-radius:99px;overflow:hidden;margin-top:14px;background:var(--line)}
+.split i{display:block;height:100%}
+.row{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--line)}
+.row:first-of-type{border-top:0}
+.row .dt{font:17px "Jua";width:7.2em;flex:none}
+.pips{display:flex;flex-wrap:wrap;gap:4px;flex:1}
+.pips i{width:14px;height:14px;border-radius:50%}
+.sc{font:17px "Jua";flex:none}
+.mini{font-size:14px;color:var(--soft)}
+.seg{display:flex;gap:6px;margin-bottom:12px}
+.seg button{flex:1;min-height:40px;font-size:15px}
+.seg button.on{background:var(--accent);color:#fff;box-shadow:0 4px 0 #a92452}
+.empty{color:var(--soft);text-align:center;padding:16px 0}
+
+/* settings */
+label{display:block;font:16px "Jua";margin:12px 0 6px}
+input{font:16px "Gowun Dodum";width:100%;min-height:46px;border-radius:14px;border:2px solid var(--line);background:var(--bg);color:var(--ink);padding:0 12px;-webkit-user-select:text;user-select:text}
+input:focus{outline:none;border-color:var(--accent)}
+.who{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.who button{min-height:90px;font-size:22px}
+.who button.on{background:var(--accent);color:#fff;box-shadow:0 4px 0 #a92452}
+.help{font-size:15px;color:var(--soft)}
+.help b{color:var(--ink)}
+
+/* tabs */
+nav{position:fixed;left:0;right:0;bottom:0;display:flex;background:var(--card);padding:6px 8px calc(6px + env(safe-area-inset-bottom));box-shadow:0 -2px 14px #0001;z-index:5}
+nav button{flex:1;background:none;box-shadow:none;font-size:17px;color:var(--soft);min-height:52px}
+nav button.on{color:var(--accent)}
+
+/* modal */
+#modal{position:fixed;inset:0;background:#2a163099;display:none;place-items:center;z-index:9;padding:20px}
+#modal.on{display:grid}
+#modal .box{background:var(--card);border-radius:24px;padding:20px;max-width:380px;width:100%;text-align:center}
+#modal .box p{font:20px/1.3 "Jua";margin:6px 0 16px}
+#modal .promo{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:6px}
+#modal .promo button{min-height:76px;padding:4px}
+#modal .promo svg{width:100%;height:60px}
+#modal .win svg{width:130px;height:130px;animation:hop 1s ease infinite}
+.heart{position:fixed;top:-30px;width:22px;height:22px;z-index:10;pointer-events:none;animation:fall linear forwards}
+@keyframes fall{to{transform:translateY(110vh) rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
+</head>
+<body>
+<main>
+  <header>
+    <svg id="logo" viewBox="0 0 100 100"></svg>
+    <div><h1>우리집 체스</h1><div class="sub" id="subtitle">딸기팀 vs 민초팀</div></div>
+    <span id="conn">준비 중</span>
+  </header>
+
+  <section class="view on" id="v-game">
+    <div class="pbar" id="topBar"></div>
+    <div id="boardWrap"><div id="board"></div></div>
+    <div class="pbar" id="botBar"></div>
+    <div class="ask" id="ask"></div>
+    <div class="status" id="status"></div>
+    <div class="btns" id="gameBtns">
+      <button id="bUndo">무르기</button>
+      <button id="bDraw">무승부</button>
+      <button id="bResign">기권</button>
+    </div>
+    <div class="btns" id="overBtns" hidden><button class="pri" id="bAgain">한 판 더!</button></div>
+  </section>
+
+  <section class="view" id="v-score">
+    <div class="card">
+      <div class="seg" id="range">
+        <button data-r="all" class="on">전체</button><button data-r="month">이번 달</button><button data-r="week">최근 7일</button>
+      </div>
+      <div class="tally" id="tally"></div>
+      <div class="split" id="split"></div>
+      <div class="mini" id="streak" style="text-align:center;margin-top:10px"></div>
+    </div>
+    <div class="card"><h2>날짜별 기록</h2><div id="byDate"></div></div>
+    <div class="card"><h2>최근 게임</h2><div id="recent"></div></div>
+  </section>
+
+  <section class="view" id="v-set">
+    <div class="card">
+      <h2>나는 누구?</h2>
+      <div class="who"><button id="meDad">아빠</button><button id="meKid">딸</button></div>
+      <p class="help">이 폰을 쓰는 사람을 골라줘. 자기 차례에만 말을 움직일 수 있어.</p>
+    </div>
+    <div class="card">
+      <h2>이름</h2>
+      <label for="nDad">아빠 이름</label><input id="nDad" maxlength="8" placeholder="아빠">
+      <label for="nKid">딸 이름</label><input id="nKid" maxlength="8" placeholder="딸">
+      <div class="btns"><button class="pri" id="bNames">이름 저장</button></div>
+    </div>
+    <div class="card">
+      <h2>가족 코드</h2>
+      <p class="help">아빠 폰과 딸 폰에 <b>똑같은 코드</b>를 넣으면 같은 판으로 연결돼. 우리 가족만 아는 코드로 정해줘.</p>
+      <input id="room" maxlength="40" placeholder="예: 우리집곰돌이2026">
+      <div class="btns"><button id="bRoom">코드 바꾸기</button></div>
+    </div>
+    <div class="card">
+      <h2>홈 화면에 앱으로 추가</h2>
+      <p class="help"><b>아이폰</b>: 사파리로 열고 아래 공유 버튼 → <b>홈 화면에 추가</b><br><b>안드로이드</b>: 크롬으로 열고 오른쪽 위 ⋮ → <b>홈 화면에 추가</b></p>
+    </div>
+    <div class="card">
+      <h2>새로 시작</h2>
+      <p class="help">지금 판을 기록 없이 끝내고 새 판을 시작해.</p>
+      <div class="btns"><button id="bReset">지금 판 지우고 새로 시작</button></div>
+    </div>
+  </section>
+</main>
+
+<nav>
+  <button data-v="game" class="on">체스</button>
+  <button data-v="score">스코어</button>
+  <button data-v="set">설정</button>
+</nav>
+<div id="modal"><div class="box" id="mbox"></div></div>
+
+<script type="module">
+import { Chess } from 'https://cdn.jsdelivr.net/npm/chess.js@1.4.0/dist/esm/chess.js';
+
+/* ===== 1. Firebase 설정: 여기에 붙여넣기 ===== */
+const FIREBASE_CONFIG = {
+  apiKey: "AIzaSyDrIwZQ6zgmDzpEy6k8Spls9eZ531iylys",
+  authDomain: "chess-c61e2.firebaseapp.com",
+  databaseURL: "https://chess-c61e2-default-rtdb.asia-southeast1.firebasedatabase.app",
+  projectId: "chess-c61e2",
+  storageBucket: "chess-c61e2.firebasestorage.app",
+  messagingSenderId: "1028933630546",
+  appId: "1:1028933630546:web:b9037e042ec140772ffd8b"
+};
+/* ============================================ */
+
+{
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const ls = {get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch{return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch{}}};
+const other = p => p === 'dad' ? 'kid' : 'dad';
+const localDate = (t = Date.now()) => { const d = new Date(t); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; };
+const ga = s => { const c = s.charCodeAt(s.length - 1); return s + (c >= 0xAC00 && c <= 0xD7A3 && (c - 0xAC00) % 28 ? '이' : '가'); };
+const PCOL = { dad: 'var(--dad)', kid: 'var(--kid)', draw: 'var(--draw)' };
+
+/* ===== cute pieces ===== */
+const TEAM = {
+  w: { name: '딸기팀', body: '#fff8ec', line: '#6b4a3a', acc: '#ff7aa2', acc2: '#ffd1de' },
+  b: { name: '민초팀', body: '#7b4b36', line: '#3b2218', acc: '#5cc8b0', acc2: '#bff0e3' }
+};
+const GOLD = '#ffcf4a';
+function pieceSVG(type, color) {
+  const t = TEAM[color], L = t.line, sw = 3.5;
+  const s = type === 'p' ? .8 : type === 'k' || type === 'q' ? 1 : .92;
+  let top = '';
+  if (type === 'p') top = `<path d="M50 44 Q49 34 52 28" stroke="#3f8f3a" stroke-width="3" fill="none"/><ellipse cx="43" cy="30" rx="8" ry="4.5" transform="rotate(-25 43 30)" fill="#7ccf6e" stroke="${L}" stroke-width="2"/><ellipse cx="60" cy="27" rx="8" ry="4.5" transform="rotate(20 60 27)" fill="#7ccf6e" stroke="${L}" stroke-width="2"/>`;
+  if (type === 'r') top = `<path d="M31 46 V22 H39 V29 H46 V22 H54 V29 H61 V22 H69 V46 Z" fill="${t.acc}" stroke="${L}" stroke-width="${sw}" stroke-linejoin="round"/><rect x="46" y="34" width="8" height="12" rx="4" fill="${L}" opacity=".5"/>`;
+  if (type === 'n') top = `<path d="M30 52 L27 22 L45 40 Z" fill="${t.body}" stroke="${L}" stroke-width="${sw}" stroke-linejoin="round"/><path d="M70 52 L73 22 L55 40 Z" fill="${t.body}" stroke="${L}" stroke-width="${sw}" stroke-linejoin="round"/><path d="M32 45 L30 30 L40 40Z M68 45 L70 30 L60 40Z" fill="${t.acc2}"/><path d="M38 44 Q42 28 52 34 Q58 26 64 42 Q55 40 50 46 Q44 40 38 44Z" fill="${t.acc}" stroke="${L}" stroke-width="2.5" stroke-linejoin="round"/>`;
+  if (type === 'b') top = `<path d="M33 47 Q50 4 67 47 Z" fill="${t.acc}" stroke="${L}" stroke-width="${sw}" stroke-linejoin="round"/><circle cx="50" cy="12" r="5" fill="${GOLD}" stroke="${L}" stroke-width="2.5"/><path d="M50 26 l2.6 5.4 5.9.8-4.3 4.1 1 5.9-5.2-2.8-5.2 2.8 1-5.9-4.3-4.1 5.9-.8z" fill="${GOLD}"/>`;
+  if (type === 'q') top = `<path d="M31 47 L29 27 L40 36 L50 22 L60 36 L71 27 L69 47 Z" fill="${GOLD}" stroke="${L}" stroke-width="${sw}" stroke-linejoin="round"/><path d="M50 33 c-3-4-9-1-5 4 l5 5 5-5 c4-5-2-8-5-4z" fill="${t.acc}" stroke="${L}" stroke-width="1.8"/><circle cx="29" cy="25" r="3.5" fill="${t.acc}" stroke="${L}" stroke-width="2"/><circle cx="71" cy="25" r="3.5" fill="${t.acc}" stroke="${L}" stroke-width="2"/>`;
+  if (type === 'k') top = `<path d="M30 48 V26 L40 34 L50 22 L60 34 L70 26 V48 Z" fill="${GOLD}" stroke="${L}" stroke-width="${sw}" stroke-linejoin="round"/><path d="M47 6 h6 v6 h6 v6 h-6 v6 h-6 v-6 h-6 v-6 h6z" fill="${GOLD}" stroke="${L}" stroke-width="2.5" stroke-linejoin="round"/><circle cx="40" cy="41" r="3" fill="${t.acc}"/><circle cx="50" cy="40" r="3.5" fill="${t.acc}"/><circle cx="60" cy="41" r="3" fill="${t.acc}"/>`;
+  const eye = (x) => `<circle cx="${x}" cy="64" r="6.2" fill="#fff" stroke="${L}" stroke-width="2"/><circle cx="${x+.8}" cy="65" r="3.8" fill="#24140e"/><circle cx="${x+2}" cy="63.2" r="1.4" fill="#fff"/>`;
+  const face = `${eye(41)}${eye(59)}<ellipse cx="33" cy="73" rx="5" ry="3" fill="#ff8fab" opacity=".8"/><ellipse cx="67" cy="73" rx="5" ry="3" fill="#ff8fab" opacity=".8"/><path d="M45 74 Q50 79 55 74" stroke="${color==='b'?'#fff':'#24140e'}" stroke-width="2.6" fill="none" stroke-linecap="round"/>`;
+  const body = `<ellipse cx="50" cy="93" rx="27" ry="4" fill="#0002"/><path d="M22 90 Q17 58 33 48 Q50 38 67 48 Q83 58 78 90 Q50 96 22 90Z" fill="${t.body}" stroke="${L}" stroke-width="${sw}" stroke-linejoin="round"/>`;
+  return `<svg viewBox="0 0 100 100"><g transform="translate(50 94) scale(${s}) translate(-50 -94)">${top}${body}${face}</g></svg>`;
+}
+$('logo').innerHTML = pieceSVG('k', 'w').replace(/^<svg[^>]*>|<\/svg>$/g, '');
+
+/* ===== storage: Firebase (online) or this phone only (local) ===== */
+let room = ls.get('cc.room', '');
+function makeStore() {
+  if (FIREBASE_CONFIG && window.firebase && room) {
+    if (!firebase.apps.length) firebase.initializeApp(FIREBASE_CONFIG);
+    const db = firebase.database();
+    const key = room.replace(/[.#$\[\]\/]/g, '_');
+    const base = db.ref('rooms/' + key);
+    db.ref('.info/connected').on('value', s => setConn(s.val() ? 'on' : 'off'));
+    return {
+      mode: 'online',
+      onGame: cb => base.child('game').on('value', s => cb(s.val())),
+      updateGame: fn => new Promise(res => base.child('game').transaction(cur => { const n = fn(cur ? norm(cur) : null); return n === undefined ? undefined : n; },
+        (err, ok, snap) => res(!err && ok ? norm(snap.val()) : null), false)),
+      onResults: cb => base.child('results').on('value', s => cb(Object.values(s.val() || {}))),
+      addResult: r => base.child('results/' + r.id).set(r),
+      onNames: cb => base.child('names').on('value', s => cb(s.val())),
+      setNames: n => base.child('names').set(n)
+    };
+  }
+  const subs = { game: [], results: [], names: [] };
+  const fire = k => subs[k].forEach(f => f(ls.get('cc.' + k, k === 'results' ? {} : null)));
+  addEventListener('storage', e => { const k = (e.key || '').slice(3); if (subs[k]) fire(k); });
+  setConn('local');
+  return {
+    mode: 'local',
+    onGame: cb => { subs.game.push(cb); cb(ls.get('cc.game', null)); },
+    updateGame: async fn => { const cur = ls.get('cc.game', null); const n = fn(cur ? norm(cur) : null); if (n === undefined) return null; ls.set('cc.game', n); fire('game'); return n; },
+    onResults: cb => { const w = v => cb(Object.values(v || {})); subs.results.push(w); w(ls.get('cc.results', {})); },
+    addResult: r => { const all = ls.get('cc.results', {}); all[r.id] = r; ls.set('cc.results', all); fire('results'); },
+    onNames: cb => { subs.names.push(cb); cb(ls.get('cc.names', null)); },
+    setNames: n => { ls.set('cc.names', n); fire('names'); }
+  };
+}
+function setConn(s) {
+  const c = $('conn');
+  c.className = s === 'on' ? 'on' : s === 'off' ? 'off' : '';
+  c.textContent = s === 'on' ? '연결됨' : s === 'off' ? '연결 끊김' : '이 폰에서만';
+}
+const norm = g => g && ({ ...g, moves: Array.isArray(g.moves) ? g.moves : Object.values(g.moves || {}), ask: g.ask || null, result: g.result || null });
+
+/* ===== state ===== */
+let store, game = null, results = [], names = { dad: '아빠', kid: '딸' };
+let me = ls.get('cc.me', null);
+let chess = new Chess(), sel = null, targets = [], range = 'all', lastLen = -1, shownOver = null;
+const nm = p => p === 'draw' ? '무승부' : (names[p] || (p === 'dad' ? '아빠' : '딸'));
+const online = () => store.mode === 'online';
+const newGame = white => ({ id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), moves: [], white, status: 'playing', result: null, ask: null, startedAt: Date.now() });
+const replay = moves => { const c = new Chess(); for (const m of moves) c.move(m); return c; };
+const colorOf = (p, g = game) => (g.white === p ? 'w' : 'b');
+const playerOf = (c, g = game) => (c === 'w' ? g.white : other(g.white));
+const turnPlayer = () => playerOf(chess.turn());
+const canMove = () => game && game.status === 'playing' && (!online() || (me && turnPlayer() === me));
+const bottomPlayer = () => online() && me ? me : (game ? game.white : 'kid');
+
+/* ===== board ===== */
+const boardEl = $('board');
+const sqs = [];
+for (let i = 0; i < 64; i++) { const d = document.createElement('div'); d.className = 'sq'; boardEl.appendChild(d); sqs.push(d); }
+boardEl.addEventListener('click', e => { const i = sqs.indexOf(e.target.closest('.sq')); if (i >= 0) tap(sqs[i].dataset.s); });
+
+function squareAt(i, flip) { let r = Math.floor(i / 8), f = i % 8; if (flip) { r = 7 - r; f = 7 - f; } return 'abcdefgh'[f] + (8 - r); }
+
+function renderBoard(popSq) {
+  const flip = game && colorOf(bottomPlayer()) === 'b';
+  const hist = chess.history({ verbose: true }), last = hist[hist.length - 1];
+  let checkSq = null;
+  if (chess.inCheck()) for (const row of chess.board()) for (const p of row) if (p && p.type === 'k' && p.color === chess.turn()) checkSq = p.square;
+  sqs.forEach((el, i) => {
+    const s = squareAt(i, flip), r = Math.floor(i / 8), f = i % 8;
+    const p = chess.get(s);
+    el.dataset.s = s;
+    el.className = 'sq' + ((r + f) % 2 ? ' d' : '') + (last && (last.from === s || last.to === s) ? ' last' : '') + (sel === s ? ' sel' : '') + (checkSq === s ? ' chk' : '') + (popSq === s ? ' pop' : '');
+    let h = p ? pieceSVG(p.type, p.color) : '';
+    const t = targets.find(m => m.to === s);
+    if (t) h += p ? '<span class="ring"></span>' : '<span class="dot"></span>';
+    if (f === 7) h += `<span class="co r">${s[1]}</span>`;
+    if (r === 7) h += `<span class="co f">${s[0]}</span>`;
+    el.innerHTML = h;
+  });
+}
+
+function captured(color) {
+  const start = { p: 8, n: 2, b: 2, r: 2, q: 1 }, have = { p: 0, n: 0, b: 0, r: 0, q: 0 };
+  for (const row of chess.board()) for (const p of row) if (p && p.color === color && p.type !== 'k') have[p.type]++;
+  let h = '';
+  for (const t of ['q', 'r', 'b', 'n', 'p']) for (let i = 0; i < Math.max(0, start[t] - have[t]); i++) h += pieceSVG(t, color);
+  return h;
+}
+
+function renderBars() {
+  if (!game) return;
+  const bot = bottomPlayer(), top = other(bot);
+  for (const [el, p] of [[$('topBar'), top], [$('botBar'), bot]]) {
+    const c = colorOf(p), mine = online() && p === me;
+    const isTurn = game.status === 'playing' && turnPlayer() === p;
+    el.className = 'pbar' + (isTurn ? ' turn' : '');
+    el.innerHTML = `<div class="ava" style="background:${PCOL[p]}">${esc(nm(p).slice(0, 1))}</div>
+      <div><div class="pname">${esc(nm(p))}${mine ? ' (나)' : ''}</div><div class="pteam">${TEAM[c].name}${c === 'w' ? ' · 먼저 둬요' : ''}</div></div>
+      ${isTurn ? '<span class="tag">차례!</span>' : ''}<div class="caps">${captured(c === 'w' ? 'b' : 'w')}</div>`;
+  }
+}
+
+const REASON = { checkmate: '체크메이트', resign: '기권', stalemate: '스테일메이트', agree: '합의 무승부', insufficient: '말 부족 무승부', repetition: '같은 수 반복', fifty: '50수 규칙' };
+
+function renderStatus() {
+  const st = $('status');
+  if (!game) { st.textContent = '불러오는 중…'; return; }
+  if (game.status === 'over') {
+    const r = game.result;
+    st.textContent = r.winner === 'draw' ? `무승부! (${REASON[r.reason] || ''})` : `${nm(r.winner)} 승리! (${REASON[r.reason] || ''})`;
+  } else if (online() && !me) st.textContent = '설정에서 "나는 누구?"를 골라줘';
+  else {
+    const tp = turnPlayer();
+    st.textContent = (chess.inCheck() ? '체크! ' : '') + (online() ? (tp === me ? '내 차례야' : `${nm(tp)} 차례 기다리는 중…`) : `${nm(tp)} 차례 (${TEAM[chess.turn()].name})`);
+  }
+  $('gameBtns').hidden = game.status !== 'playing';
+  $('overBtns').hidden = game.status !== 'over';
+  const n = game.moves.length;
+  $('bUndo').disabled = !n || (online() && !me);
+  $('bDraw').disabled = online() && !me;
+  $('bResign').disabled = online() && !me;
+  $('bResign').textContent = online() ? '기권' : `${nm(turnPlayer())} 기권`;
+  renderAsk();
+}
+
+function renderAsk() {
+  const a = game && game.status === 'playing' ? game.ask : null, el = $('ask');
+  if (!a || !online()) { el.className = 'ask'; el.innerHTML = ''; return; }
+  const what = a.type === 'undo' ? '한 수 무르기' : '무승부';
+  el.className = 'ask on';
+  if (a.by === me) el.innerHTML = `<span class="sp">${esc(nm(other(me)))}에게 ${what} 물어보는 중…</span><button id="aCancel">취소</button>`;
+  else el.innerHTML = `<span class="sp">${esc(ga(nm(a.by)))} ${what} 하자고 해!</span><button class="pri" id="aYes">좋아</button><button id="aNo">싫어</button>`;
+  $('aCancel') && ($('aCancel').onclick = () => setAsk(null));
+  $('aYes') && ($('aYes').onclick = () => answerAsk(true));
+  $('aNo') && ($('aNo').onclick = () => answerAsk(false));
+}
+
+function render(popSq) { renderBoard(popSq); renderBars(); renderStatus(); }
+
+/* ===== moves ===== */
+function tap(s) {
+  if (!game) return;
+  if (sel && targets.some(m => m.to === s)) {
+    const opts = targets.filter(m => m.to === s);
+    if (opts.some(m => m.promotion)) return promote(sel, s);
+    return doMove(sel, s);
+  }
+  const p = chess.get(s);
+  if (p && canMove() && p.color === chess.turn() && sel !== s) { sel = s; targets = chess.moves({ square: s, verbose: true }); }
+  else { sel = null; targets = []; }
+  renderBoard();
+}
+
+function promote(from, to) {
+  const c = chess.turn();
+  modal(`<p>어떤 말로 변신할까?</p><div class="promo">${['q', 'r', 'b', 'n'].map(t => `<button data-t="${t}">${pieceSVG(t, c)}</button>`).join('')}</div><button id="mx">취소</button>`, box => {
+    box.querySelectorAll('[data-t]').forEach(b => b.onclick = () => { closeModal(); doMove(from, to, b.dataset.t); });
+    box.querySelector('#mx').onclick = closeModal;
+  });
+}
+
+function finish(c, g) {
+  if (c.isCheckmate()) return { winner: playerOf(c.turn() === 'w' ? 'b' : 'w', g), reason: 'checkmate' };
+  if (c.isStalemate()) return { winner: 'draw', reason: 'stalemate' };
+  if (c.isInsufficientMaterial()) return { winner: 'draw', reason: 'insufficient' };
+  if (c.isThreefoldRepetition()) return { winner: 'draw', reason: 'repetition' };
+  if (c.isDraw()) return { winner: 'draw', reason: 'fifty' };
+  return null;
+}
+
+async function endGame(g) {
+  const r = g.result;
+  store.addResult({ id: g.id, ts: Date.now(), date: localDate(), winner: r.winner, reason: r.reason, moves: g.moves.length, white: g.white });
+}
+
+async function doMove(from, to, promotion) {
+  const id = game.id, n = game.moves.length;
+  sel = null; targets = [];
+  const res = await store.updateGame(cur => {
+    if (!cur || cur.id !== id || cur.status !== 'playing' || cur.moves.length !== n) return undefined;
+    const c = replay(cur.moves);
+    let mv; try { mv = c.move({ from, to, promotion }); } catch { return undefined; }
+    const next = { ...cur, moves: [...cur.moves, mv.san], ask: null };
+    const r = finish(c, cur);
+    if (r) { next.status = 'over'; next.result = r; }
+    return next;
+  });
+  if (!res) { renderBoard(); return; }
+  if (res.status === 'over') endGame(res);
+}
+
+/* ===== actions ===== */
+function setAsk(a) { const id = game.id; return store.updateGame(cur => cur && cur.id === id && cur.status === 'playing' ? { ...cur, ask: a } : undefined); }
+
+function undoCount(cur, by) { const c = replay(cur.moves); return playerOf(c.turn(), cur) === by ? 2 : 1; }
+function applyUndo(by) {
+  const id = game.id;
+  return store.updateGame(cur => {
+    if (!cur || cur.id !== id || cur.status !== 'playing') return undefined;
+    const k = online() ? undoCount(cur, by) : 1;
+    return { ...cur, moves: cur.moves.slice(0, Math.max(0, cur.moves.length - k)), ask: null };
+  });
+}
+function applyDraw() {
+  const id = game.id;
+  return store.updateGame(cur => cur && cur.id === id && cur.status === 'playing' ? { ...cur, ask: null, status: 'over', result: { winner: 'draw', reason: 'agree' } } : undefined).then(r => r && endGame(r));
+}
+function applyResign(p) {
+  const id = game.id;
+  return store.updateGame(cur => cur && cur.id === id && cur.status === 'playing' ? { ...cur, ask: null, status: 'over', result: { winner: other(p), reason: 'resign' } } : undefined).then(r => r && endGame(r));
+}
+async function answerAsk(yes) {
+  const a = game.ask; if (!a) return;
+  if (!yes) return setAsk(null);
+  if (a.type === 'undo') return applyUndo(a.by);
+  return applyDraw();
+}
+
+$('bUndo').onclick = () => {
+  if (!online()) return applyUndo();
+  confirmBox('한 수 무르자고 물어볼까?', () => setAsk({ type: 'undo', by: me }));
+};
+$('bDraw').onclick = () => {
+  if (!online()) return confirmBox('무승부로 끝낼까?', applyDraw);
+  confirmBox(`${nm(other(me))}에게 무승부 하자고 할까?`, () => setAsk({ type: 'draw', by: me }));
+};
+$('bResign').onclick = () => {
+  const p = online() ? me : turnPlayer();
+  confirmBox(`정말 ${ga(nm(p))} 기권할까?`, () => applyResign(p));
+};
+$('bAgain').onclick = () => {
+  const id = game.id;
+  store.updateGame(cur => cur && cur.id === id && cur.status === 'over' ? newGame(other(cur.white)) : undefined);
+};
+$('bReset').onclick = () => confirmBox('지금 판을 지우고 새로 시작할까? (기록 안 남아)', () => {
+  store.updateGame(cur => newGame(cur ? cur.white : 'kid'));
+  go('game');
+});
+
+/* ===== modal ===== */
+function modal(html, bind) { $('mbox').innerHTML = html; $('modal').className = 'on'; bind && bind($('mbox')); }
+function closeModal() { $('modal').className = ''; }
+function confirmBox(q, yes) {
+  modal(`<p>${esc(q)}</p><div class="btns"><button id="mn">아니</button><button class="pri" id="my">응</button></div>`, b => {
+    b.querySelector('#mn').onclick = closeModal;
+    b.querySelector('#my').onclick = () => { closeModal(); yes(); };
+  });
+}
+function celebrate(r) {
+  const win = r.winner;
+  const t = win === 'draw' ? 'k' : 'k', c = win === 'draw' ? 'w' : colorOf(win);
+  modal(`<div class="win">${win === 'draw' ? pieceSVG('k', 'w') + pieceSVG('k', 'b') : pieceSVG(t, c)}</div><p>${win === 'draw' ? '무승부! 둘 다 잘했어' : esc(nm(win)) + ' 승리!'}</p><div class="mini">${esc(REASON[r.reason] || '')}</div><div class="btns"><button class="pri" id="mok">좋아!</button></div>`, b => b.querySelector('#mok').onclick = closeModal);
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  for (let i = 0; i < 26; i++) {
+    const h = document.createElement('div');
+    h.className = 'heart';
+    h.innerHTML = `<svg viewBox="0 0 24 24"><path d="M12 21s-8-5.2-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 10c0 5.8-8 11-8 11z" fill="${['#ff5c8a', '#ffcf4a', '#5cc8b0', '#bba3e6'][i % 4]}"/></svg>`;
+    h.style.left = Math.random() * 100 + 'vw';
+    h.style.animationDuration = 2 + Math.random() * 2 + 's';
+    h.style.animationDelay = Math.random() * .8 + 's';
+    document.body.appendChild(h);
+    setTimeout(() => h.remove(), 5000);
+  }
+}
+
+/* ===== score ===== */
+function inRange(r) {
+  if (range === 'all') return true;
+  const now = new Date();
+  if (range === 'month') return r.date.slice(0, 7) === localDate().slice(0, 7);
+  return Date.now() - r.ts < 7 * 864e5;
+}
+function fmtDate(d) {
+  const [y, m, dd] = d.split('-').map(Number), w = '일월화수목금토'[new Date(y, m - 1, dd).getDay()];
+  return `${m}월 ${dd}일 (${w})`;
+}
+function renderScore() {
+  const list = results.filter(r => r && r.date).sort((a, b) => b.ts - a.ts);
+  const rs = list.filter(inRange);
+  const cnt = { dad: 0, kid: 0, draw: 0 };
+  rs.forEach(r => cnt[r.winner] = (cnt[r.winner] || 0) + 1);
+  $('tally').innerHTML = `<div><div class="big" style="color:var(--dad)">${cnt.dad}</div><div class="lab">${esc(nm('dad'))} 승</div></div>
+    <div><div class="big" style="color:var(--draw);font-size:32px">${cnt.draw}</div><div class="lab">무승부</div></div>
+    <div><div class="big" style="color:var(--kid)">${cnt.kid}</div><div class="lab">${esc(nm('kid'))} 승</div></div>`;
+  const tot = rs.length || 1;
+  $('split').innerHTML = rs.length ? ['dad', 'draw', 'kid'].map(p => `<i style="width:${cnt[p] / tot * 100}%;background:${PCOL[p]}"></i>`).join('') : '';
+  // streak (all time)
+  let sk = 0, who = null;
+  for (const r of list) { if (r.winner === 'draw') break; if (!who) who = r.winner; if (r.winner !== who) break; sk++; }
+  $('streak').textContent = rs.length ? `총 ${rs.length}판` + (sk >= 2 ? ` · ${nm(who)} ${sk}연승 중!` : '') : '';
+  // by date
+  const days = {};
+  rs.forEach(r => (days[r.date] = days[r.date] || []).push(r));
+  const keys = Object.keys(days).sort().reverse();
+  $('byDate').innerHTML = keys.length ? keys.map(d => {
+    const g = days[d].slice().sort((a, b) => a.ts - b.ts), c = { dad: 0, kid: 0 };
+    g.forEach(r => r.winner !== 'draw' && c[r.winner]++);
+    return `<div class="row"><span class="dt">${fmtDate(d)}</span><span class="pips">${g.map(r => `<i style="background:${PCOL[r.winner]}" title="${esc(nm(r.winner))}"></i>`).join('')}</span><span class="sc"><span style="color:var(--dad)">${c.dad}</span> : <span style="color:var(--kid)">${c.kid}</span></span></div>`;
+  }).join('') : '<div class="empty">아직 기록이 없어. 첫 판을 둬 봐!</div>';
+  $('recent').innerHTML = rs.length ? rs.slice(0, 30).map(r => {
+    const t = new Date(r.ts), hm = `${t.getHours()}:${String(t.getMinutes()).padStart(2, '0')}`;
+    return `<div class="row"><i style="width:14px;height:14px;border-radius:50%;background:${PCOL[r.winner]};flex:none"></i><div style="flex:1"><div class="jua" style="font-size:17px">${r.winner === 'draw' ? '무승부' : esc(nm(r.winner)) + ' 승리'}</div><div class="mini">${esc(REASON[r.reason] || '')} · ${Math.ceil((r.moves || 0) / 2)}수 · 딸기팀 ${esc(nm(r.white))}</div></div><span class="mini">${fmtDate(r.date).replace(/ \(.\)/, '')} ${hm}</span></div>`;
+  }).join('') : '<div class="empty">아직 기록이 없어.</div>';
+}
+$('range').onclick = e => { const b = e.target.closest('button'); if (!b) return; range = b.dataset.r; $('range').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); renderScore(); };
+
+/* ===== settings & nav ===== */
+function renderSettings() {
+  $('meDad').textContent = nm('dad'); $('meKid').textContent = nm('kid');
+  $('meDad').classList.toggle('on', me === 'dad'); $('meKid').classList.toggle('on', me === 'kid');
+  if (document.activeElement !== $('nDad')) $('nDad').value = names.dad || '';
+  if (document.activeElement !== $('nKid')) $('nKid').value = names.kid || '';
+  $('room').value = room;
+}
+const setMe = p => { me = p; ls.set('cc.me', p); renderSettings(); render(); };
+$('meDad').onclick = () => setMe('dad');
+$('meKid').onclick = () => setMe('kid');
+$('bNames').onclick = () => { store.setNames({ dad: $('nDad').value.trim() || '아빠', kid: $('nKid').value.trim() || '딸' }); toast('저장했어!'); };
+$('bRoom').onclick = () => { const v = $('room').value.trim(); if (v.length < 4) return toast('코드는 4글자 이상!'); ls.set('cc.room', v); location.reload(); };
+function toast(t) { modal(`<p>${esc(t)}</p><button class="pri" id="tk">확인</button>`, b => b.querySelector('#tk').onclick = closeModal); }
+function go(v) {
+  document.querySelectorAll('.view').forEach(x => x.classList.toggle('on', x.id === 'v-' + v));
+  document.querySelectorAll('nav button').forEach(x => x.classList.toggle('on', x.dataset.v === v));
+  if (v === 'score') renderScore();
+  if (v === 'set') renderSettings();
+}
+document.querySelector('nav').onclick = e => { const b = e.target.closest('button'); if (b) go(b.dataset.v); };
+
+/* ===== first run: family code + who am I ===== */
+function welcome() {
+  modal(`<div class="win">${pieceSVG('q', 'w')}</div><p>우리집 체스에 온 걸 환영해!</p>
+    <label for="wRoom" style="text-align:left">가족 코드 (아빠 폰과 딸 폰에 똑같이)</label><input id="wRoom" maxlength="40" placeholder="예: 우리집곰돌이2026">
+    <label style="text-align:left">나는 누구?</label><div class="who"><button id="wDad">아빠</button><button id="wKid">딸</button></div>`, b => {
+    const pick = p => { const v = b.querySelector('#wRoom').value.trim(); if (v.length < 4) { b.querySelector('#wRoom').focus(); b.querySelector('#wRoom').placeholder = '4글자 이상 써줘!'; return; } ls.set('cc.room', v); ls.set('cc.me', p); location.reload(); };
+    b.querySelector('#wDad').onclick = () => pick('dad');
+    b.querySelector('#wKid').onclick = () => pick('kid');
+  });
+}
+
+/* ===== boot ===== */
+store = makeStore();
+store.onNames(n => { if (n) names = { dad: n.dad || '아빠', kid: n.kid || '딸' }; render(); renderScore(); renderSettings(); });
+store.onResults(r => { results = r; renderScore(); });
+store.onGame(g => {
+  if (!g) { store.updateGame(cur => cur || newGame('kid')); return; }
+  const prev = game;
+  game = norm(g);
+  try { chess = replay(game.moves); } catch { chess = new Chess(); }
+  let pop = null;
+  if (prev && prev.id === game.id && game.moves.length === prev.moves.length + 1) { const h = chess.history({ verbose: true }); pop = h[h.length - 1].to; }
+  if (!prev || prev.id !== game.id || prev.moves.length !== game.moves.length) { sel = null; targets = []; }
+  render(pop);
+  if (game.status === 'over' && shownOver !== game.id) { if (prev) celebrate(game.result); shownOver = game.id; }
+});
+if (FIREBASE_CONFIG && (!room || !me)) welcome();
+}
+</script>
+</body>
+</html>
